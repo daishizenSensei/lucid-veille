@@ -1,6 +1,6 @@
 # Lucid Veille
 
-A standard OpenClaw plugin for automated content monitoring, AI digest generation, and multi-platform publishing. You bring your own Supabase database -- the plugin connects directly to it. No hosted backend required.
+Content monitoring, AI digest generation, and multi-platform publishing — available as an OpenClaw plugin or standalone MCP server. Works with Claude Desktop, ChatGPT, Cursor, VS Code, and any MCP-compatible client.
 
 ## Features
 
@@ -10,8 +10,30 @@ A standard OpenClaw plugin for automated content monitoring, AI digest generatio
 - **Multi-platform publishing**: Ghost, WordPress, Twitter, LinkedIn, dev.to, Telegram, Slack, Discord
 - **Scheduled automation**: Configurable cron-based fetch and digest schedules
 - **Full-text search**: Search across all collected items
+- **Dual entry points**: Use as an MCP server or OpenClaw plugin from the same package
 
-## Installation
+## Usage
+
+### As MCP Server (Claude Desktop, Cursor, ChatGPT, etc.)
+
+Add to your MCP client config:
+
+```json
+{
+  "mcpServers": {
+    "veille": {
+      "command": "npx",
+      "args": ["@raijinlabs/veille"],
+      "env": {
+        "VEILLE_SUPABASE_URL": "https://your-project.supabase.co",
+        "VEILLE_SUPABASE_KEY": "your-anon-key"
+      }
+    }
+  }
+}
+```
+
+### As OpenClaw Plugin
 
 ```bash
 npm install @raijinlabs/veille
@@ -21,15 +43,19 @@ Or add to your OpenClaw workspace config.
 
 ## Configuration
 
-Set environment variables or configure via OpenClaw plugin settings:
+### MCP Server (Environment Variables)
 
-### Required
-- `SUPABASE_URL` -- Your Supabase project URL
-- `SUPABASE_SERVICE_ROLE_KEY` -- Your Supabase service role key
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `VEILLE_SUPABASE_URL` | Supabase project URL | (required) |
+| `VEILLE_SUPABASE_KEY` | Supabase service role key | (required) |
+| `VEILLE_TENANT_ID` | Tenant ID for data scoping | `default` |
+| `VEILLE_FETCH_SCHEDULE` | Fetch cron schedule | `0 */6 * * *` |
+| `VEILLE_DIGEST_SCHEDULE` | Daily digest cron schedule | `0 8 * * *` |
+| `VEILLE_WEEKLY_DIGEST_SCHEDULE` | Weekly digest cron schedule | `0 9 * * 1` |
 
-That's it. Point the plugin at your own Supabase instance and you're ready to go.
+### OpenClaw Plugin
 
-### Optional
 See `.env.example` for all available configuration options including Twitter, Ghost, WordPress, LinkedIn, dev.to, Telegram, Slack, and Discord credentials.
 
 ## Database Setup
@@ -56,7 +82,7 @@ npm run build        # Build for distribution
 
 ## Tools
 
-By default, Lucid Veille registers **10 core tools** with the OpenClaw agent framework:
+Lucid Veille provides **10 tools** available on both MCP and OpenClaw entry points:
 
 | Tool | Description |
 |------|-------------|
@@ -71,88 +97,25 @@ By default, Lucid Veille registers **10 core tools** with the OpenClaw agent fra
 | `veille_search` | Search collected items |
 | `veille_status` | View system status |
 
-When `saasMode` is enabled, **3 additional tools** become available:
-
-| Tool | Description | Requires |
-|------|-------------|----------|
-| `veille_manage_tenant` | Create or view tenant information | `saasMode: true` |
-| `veille_manage_webhooks` | Manage webhook subscriptions | `saasMode: true` |
-| `veille_manage_api_keys` | Manage API keys for external authentication | `saasMode: true` |
-
 ## Architecture
+
+Lucid Veille uses a single-package, dual entry point architecture:
+
+```
+src/
+├── core/           All business logic (tools, fetchers, publishers, DB, etc.)
+├── adapters/       Schema adapters (Zod for MCP, TypeBox for OpenClaw)
+├── mcp.ts          MCP server entry point
+├── openclaw.ts     OpenClaw plugin entry point
+├── index.ts        Re-exports OpenClaw (backward compat)
+└── bin.ts          CLI binary for npx
+```
 
 - **Fetcher registry**: Each source type implements the `Fetcher` interface
 - **Publisher registry**: Each platform implements the `Publisher` interface
 - **Content transformers**: Each output format implements `ContentTransformer`
 - **Graceful degradation**: Unconfigured fetchers/publishers simply don't register
-- **LLM via agent context**: Tools return prompts; OpenClaw's agent LLM generates content
-
-## Default Deployment: Single-Tenant
-
-The standard deployment model is simple: **one user, one Supabase instance, one plugin configuration**. You provide your own Supabase URL and service role key. The plugin connects to your database and stores everything there -- sources, items, digests, and publish logs. No multi-tenant complexity, no shared infrastructure.
-
-The `tenantId` configuration option (env: `VEILLE_TENANT_ID`, default: `personal`) is used internally for data scoping but in single-tenant mode you can leave it at the default.
-
----
-
-## SaaS Mode (Opt-In)
-
-For platforms like LucidMerged that want to host multiple tenants behind a single deployment, Lucid Veille supports an opt-in SaaS mode activated by setting `saasMode: true` in the plugin configuration (env: `VEILLE_SAAS_MODE=true`).
-
-SaaS mode enables:
-
-- **Multi-tenant isolation**: Supabase RLS-based tenant isolation with dynamic tenant resolution
-- **Webhook subscriptions**: Async event delivery to external services
-- **API key management**: Authentication for external service access
-- **SaaS bridge interface**: Embed the plugin in a SaaS platform with custom event handling and agent capability injection
-
-### SaaS Bridge Integration
-
-The SaaS bridge pattern allows platforms to embed Lucid Veille with full multi-tenant support, custom event handling, and agent capability injection.
-
-```typescript
-import register from '@raijinlabs/veille';
-
-// Your SaaS provides a bridge
-register(api, {
-  saasMode: true,
-  bridge: {
-    resolveTenantId: async (ctx) => ctx.userId,
-    onEvent: async (event) => {
-      // Handle events from the plugin
-      console.log('Veille event:', event);
-    },
-    getAgentCapabilities: () => [{
-      name: 'lucid_merged_analyze',
-      description: 'Deep analysis via LucidMerged agents',
-      execute: async (params) => { /* ... */ },
-    }],
-  },
-});
-```
-
-### Webhook Subscriptions
-
-Register webhook endpoints to receive async event delivery. Webhooks are scoped per tenant and support HMAC signature verification via a shared secret. Use the `veille_manage_webhooks` tool to create, list, or remove webhook subscriptions.
-
-### API Keys
-
-Generate API keys for external service authentication. Keys are scoped per tenant and support permission scopes and expiration. Use the `veille_manage_api_keys` tool to create, list, or revoke API keys.
-
-### Event Types
-
-The following event types are emitted by the plugin when SaaS mode is enabled:
-
-| Event | Description |
-|-------|-------------|
-| `source.created` | A new content source was added |
-| `source.updated` | A source configuration was modified |
-| `source.deleted` | A source was removed |
-| `items.fetched` | New items were fetched from sources |
-| `digest.generated` | A digest was generated |
-| `content.transformed` | Content was transformed into a new format |
-| `content.published` | Content was published to a platform |
-| `tenant.created` | A new tenant was created |
+- **LLM via agent context**: Tools return prompts; the agent's LLM generates content
 
 ## License
 

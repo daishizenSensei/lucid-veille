@@ -1,38 +1,44 @@
 # Architecture
 
-## Plugin Structure
+## Dual Entry Point Design
 
-Lucid Veille is an OpenClaw plugin organized into the following modules:
+Lucid Veille is a single npm package with two entry points:
+
+1. **MCP Server** (`src/mcp.ts`): Standalone stdio-based MCP server for Claude Desktop, Cursor, ChatGPT, and other MCP-compatible clients. Launched via `npx @raijinlabs/veille`.
+2. **OpenClaw Plugin** (`src/openclaw.ts`): Traditional OpenClaw plugin entry point via `register(api, config)`.
+
+Both entry points share the same core business logic in `src/core/`. Schema adapters in `src/adapters/` convert between Zod (MCP) and TypeBox (OpenClaw) formats.
 
 ```
 src/
-  index.ts              # Plugin entry point: register(api)
-  plugin-id.ts          # Plugin constants (ID, name, version)
-  types/                # TypeScript interfaces and type aliases
-  config/               # Configuration schema, defaults, and loader
-  db/                   # Supabase database layer (tenants, sources, items, digests, publish log)
-  saas/                 # SaaS layer (event bus, webhooks, API keys, bridge registry) -- opt-in via saasMode
-  fetchers/             # Source fetchers (RSS, Twitter, Reddit, HN, Web)
-  digest/               # Digest generation (ranking, prompts, formatting)
-  content/              # Content transformers (blog post, X thread, LinkedIn post, newsletter)
-  publishers/           # Platform publishers (Ghost, WordPress, Twitter, LinkedIn, dev.to, Telegram, Slack, Discord, OpenClaw Channel)
-  tools/                # OpenClaw tool registrations (10 core + 3 SaaS)
-  commands/             # OpenClaw slash command registrations
-  services/             # Background services (scheduler)
-  utils/                # Shared utilities (logger, errors, retry, URL, text, date)
+├── core/               All business logic
+│   ├── config/         Configuration schema, defaults, and loader
+│   ├── content/        Content transformers (blog post, X thread, LinkedIn post, newsletter)
+│   ├── commands/       OpenClaw slash command registrations
+│   ├── db/             Supabase database layer (sources, items, digests, publish log)
+│   ├── digest/         Digest generation (ranking, prompts, formatting)
+│   ├── fetchers/       Source fetchers (RSS, Twitter, Reddit, HN, Web)
+│   ├── publishers/     Platform publishers (Ghost, WordPress, Twitter, LinkedIn, dev.to, Telegram, Slack, Discord)
+│   ├── services/       Background services (scheduler)
+│   ├── tools/          Framework-agnostic tool definitions (10 tools)
+│   ├── types/          TypeScript interfaces and type aliases
+│   └── utils/          Shared utilities (logger, errors, retry, URL, text, date)
+├── adapters/           Schema adapters (Zod for MCP, TypeBox for OpenClaw)
+├── mcp.ts              MCP server entry point (stdio transport)
+├── openclaw.ts         OpenClaw plugin entry point (register function)
+├── index.ts            Re-exports OpenClaw plugin (backward compatibility)
+└── bin.ts              CLI binary for npx invocation
 ```
 
 ## Default Architecture: Single-Tenant
 
-The standard deployment model is **one user, one Supabase instance, one plugin configuration**. The user provides their own Supabase URL and service role key. The plugin connects directly to their database and stores everything there.
+The standard deployment model is **one user, one Supabase instance, one configuration**. The user provides their own Supabase URL and service role key. The plugin connects directly to their database and stores everything there.
 
 ```
-User -> OpenClaw Agent -> Lucid Veille Plugin -> User's Supabase DB
+User -> MCP Client or OpenClaw Agent -> Lucid Veille -> User's Supabase DB
 ```
 
-There is no shared backend, no multi-tenant routing, and no external service dependencies beyond the user's own Supabase project. The `tenantId` configuration option (default: `personal`) is used internally for data scoping but does not imply multi-tenant infrastructure.
-
-This is the default mode. No additional configuration beyond `supabaseUrl` and `supabaseKey` is required.
+There is no shared backend and no external service dependencies beyond the user's own Supabase project. The `tenantId` configuration option (default: `default`) is used internally for data scoping but does not imply multi-tenant infrastructure.
 
 ## Registry Pattern
 
@@ -43,7 +49,7 @@ Fetchers, publishers, and content transformers all follow the same registry patt
 3. A `create*Registry()` function iterates over all implementations and adds only the configured ones to a `Map` keyed by type.
 4. At runtime, callers look up the registry by type key to find the appropriate handler.
 
-This ensures **graceful degradation**: if Twitter credentials are not set, the Twitter fetcher and publisher simply do not register. The rest of the plugin continues to function normally.
+This ensures **graceful degradation**: if Twitter credentials are not set, the Twitter fetcher and publisher simply do not register. The rest of the system continues to function normally.
 
 ### Fetcher Registry
 
@@ -112,7 +118,7 @@ Sources -> Fetch -> Items -> Rank -> Digest -> Transform -> Publish
    - Trust comes from the source's `trust_score` (0-100).
    - Relevance comes from the item's `relevance_score` (0-1), defaulting to 0.5.
 
-5. **Digest**: The top-ranked items are formatted into system and user prompts. The OpenClaw agent's LLM generates the digest markdown. The result is stored alongside an HTML conversion.
+5. **Digest**: The top-ranked items are formatted into system and user prompts. The LLM (provided by the MCP client or OpenClaw agent) generates the digest markdown. The result is stored alongside an HTML conversion.
 
 6. **Transform**: A digest can be transformed into different content formats (blog post, X thread, LinkedIn post, newsletter). Each transformer builds format-specific prompts; the LLM generates the output.
 
@@ -120,20 +126,18 @@ Sources -> Fetch -> Items -> Rank -> Digest -> Transform -> Publish
 
 ## LLM Delegation Pattern
 
-Lucid Veille does **not** call any LLM API directly. Instead, it follows the OpenClaw convention:
+Lucid Veille does **not** call any LLM API directly. Instead:
 
 - Tools build structured prompts (system prompt + user prompt) based on the data.
-- These prompts are returned to the OpenClaw agent framework.
-- The agent's configured LLM generates the content.
+- These prompts are returned to the calling framework (MCP client or OpenClaw agent).
+- The framework's configured LLM generates the content.
 - The tool then processes the LLM output (e.g., storing the digest or publishing the result).
 
-This means the plugin is LLM-agnostic and works with whatever model the OpenClaw agent is configured to use.
+This means the system is LLM-agnostic and works with whatever model the client is configured to use.
 
 ## Database Schema
 
-The plugin uses these tables in Supabase, scoped by `tenant_id`:
-
-### Core Tables
+The system uses these tables in Supabase, scoped by `tenant_id`:
 
 | Table | Purpose |
 |-------|---------|
@@ -143,99 +147,25 @@ The plugin uses these tables in Supabase, scoped by `tenant_id`:
 | `digests` | Generated digest records (markdown/HTML paths, metadata) |
 | `publish_log` | Publication audit trail (platform, status, external URL) |
 
-### SaaS Tables (used when `saasMode: true`)
-
-| Table | Purpose |
-|-------|---------|
-| `webhook_subscriptions` | Webhook endpoint registrations per tenant |
-| `api_keys` | API key records (hashed) for external authentication |
-
 ## Scheduler
 
 The background scheduler uses `croner` to run three cron jobs:
 
-1. **Fetch job** (`fetchCron`, default `0 6 * * *`): Fetches all enabled sources.
+1. **Fetch job** (`fetchCron`, default `0 */6 * * *`): Fetches all enabled sources.
 2. **Daily digest** (`dailyDigestCron`, default `0 8 * * *`): Generates a daily digest from recent items.
 3. **Weekly digest** (`weeklyDigestCron`, default `0 9 * * 1`): Generates a weekly digest every Monday.
 
-The scheduler is registered as an OpenClaw service, allowing the framework to manage its lifecycle (start/stop).
+In MCP mode, the scheduler is started automatically when the server launches. In OpenClaw mode, it is registered as an OpenClaw service, allowing the framework to manage its lifecycle.
 
----
+## Tool Definition Pattern
 
-## SaaS Mode (Opt-In)
+Tools are defined as framework-agnostic factories in `src/core/tools/`. Each tool factory returns a `ToolDefinition` object containing:
 
-Everything below this line describes features that are only active when `saasMode: true` is set in the plugin configuration. By default, these features are disabled.
+- `name` -- tool identifier (e.g., `veille_add_source`)
+- `description` -- human-readable description
+- `parameters` -- plain object schema (converted to Zod or TypeBox by adapters)
+- `execute(params, context)` -- the handler function
 
-### Multi-Tenancy via RLS
-
-When SaaS mode is enabled, the plugin supports full multi-tenant isolation via Supabase Row-Level Security (RLS). Each tenant gets fully isolated data -- sources, items, digests, and publish logs are all scoped by `tenant_id`.
-
-Key behaviors:
-
-- **Automatic tenant provisioning**: The `ensureTenant()` function creates the tenant record on first use via upsert.
-- **Tenant-scoped queries**: All database queries (sources, items, digests, publish log, webhooks, API keys) filter by `tenant_id`.
-- **Explicit management**: The `veille_manage_tenant` tool allows creating or inspecting tenants.
-- **SaaS tenant resolution**: The SaaS bridge provides a `resolveTenantId()` function that maps the current context (e.g., user ID, organization) to a tenant ID.
-
-### SaaS Bridge Pattern
-
-The bridge pattern (`src/saas/`) enables SaaS platforms like LucidMerged to embed Lucid Veille with full integration:
-
-```typescript
-interface PluginBridge {
-  resolveTenantId(context: Record<string, unknown>): Promise<string>;
-  getStorageAdapter?(): StorageAdapter | null;
-  onEvent?(event: BridgeEventPayload): Promise<void>;
-  getAgentCapabilities?(): AgentCapability[];
-}
-```
-
-The bridge is registered via `registerBridge()` and provides:
-
-- **Tenant resolution**: Maps SaaS-level context (user, organization, session) to a Lucid Veille tenant ID.
-- **Storage override**: Optionally provides a custom storage adapter for digest content (e.g., S3, GCS).
-- **Event handling**: Receives all plugin events for custom processing.
-- **Agent capabilities**: Injects additional tools that the agent can use (e.g., `lucid_merged_analyze` for deep analysis).
-
-### Event System
-
-The plugin uses an internal event bus (`src/saas/event-bus.ts`) for decoupled communication:
-
-#### Event Bus
-
-- **`on(event, listener)`**: Subscribe to specific events or `'*'` for all events.
-- **`emit(event, tenantId, data)`**: Emit an event with tenant context and payload data.
-- **`clearListeners()`**: Remove all registered listeners.
-
-#### Event Types
-
-| Event | Emitted When |
-|-------|-------------|
-| `source.created` | A new source is added |
-| `source.updated` | A source configuration changes |
-| `source.deleted` | A source is removed |
-| `items.fetched` | Items are fetched from sources |
-| `digest.generated` | A digest is generated |
-| `content.transformed` | Content is transformed to a new format |
-| `content.published` | Content is published to a platform |
-| `tenant.created` | A new tenant is provisioned |
-
-### Webhooks
-
-When SaaS mode is active and a bridge is registered, all events are automatically forwarded to registered webhook subscriptions (`src/saas/webhooks.ts`). Webhooks support:
-
-- **Per-tenant subscriptions**: Each tenant manages its own webhook endpoints.
-- **Event filtering**: Subscriptions specify which events they want to receive.
-- **HMAC signatures**: Optional shared secret enables `X-Veille-Signature` header verification.
-- **Fire-and-forget delivery**: Webhooks are delivered in parallel with error isolation.
-
-### API Key Authentication
-
-The API key system (`src/saas/api-keys.ts`) provides authentication for external services:
-
-- **Key generation**: Keys are generated with a `vk_` prefix and 32 random bytes.
-- **Secure storage**: Only the SHA-256 hash of the key is stored; the raw key is returned once at creation.
-- **Scopes**: Keys can be scoped to specific permissions.
-- **Expiration**: Keys support optional expiration dates.
-- **Usage tracking**: `last_used_at` is updated on each validation.
-- **Tenant isolation**: Keys are scoped per tenant.
+The `src/adapters/` layer converts these definitions into the format expected by each framework:
+- **MCP adapter**: Converts parameter schemas to Zod and registers tools with the MCP SDK
+- **OpenClaw adapter**: Converts parameter schemas to TypeBox and registers tools with the OpenClaw API

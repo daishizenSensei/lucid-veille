@@ -2,7 +2,7 @@
   "id": "lucid-veille",
   "name": "Lucid Veille",
   "version": "1.0.0",
-  "description": "Content monitoring, AI digest generation, and auto-publishing",
+  "description": "Content monitoring, AI digest generation, and auto-publishing — OpenClaw plugin + MCP server",
   "configSchema": {
     "type": "object",
     "additionalProperties": false,
@@ -33,8 +33,7 @@
       "telegramBotToken": { "type": "string" },
       "telegramChatId": { "type": "string" },
       "slackWebhookUrl": { "type": "string" },
-      "discordWebhookUrl": { "type": "string" },
-      "saasMode": { "type": "boolean", "default": false, "description": "Enable SaaS mode (multi-tenant webhooks, API keys, bridge)" }
+      "discordWebhookUrl": { "type": "string" }
     }
   },
   "uiHints": {
@@ -62,7 +61,6 @@
     "telegramBotToken": { "label": "Telegram Bot Token", "sensitive": true },
     "telegramChatId": { "label": "Telegram Chat ID" },
     "slackWebhookUrl": { "label": "Slack Webhook URL", "sensitive": true },
-    "discordWebhookUrl": { "label": "Discord Webhook URL", "sensitive": true },
-    "saasMode": { "label": "Enable SaaS Mode", "description": "Activates multi-tenant features: webhooks, API keys, and bridge integration" }
+    "discordWebhookUrl": { "label": "Discord Webhook URL", "sensitive": true }
   }
 }
