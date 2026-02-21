@@ -11,7 +11,12 @@
       "types": "./dist/index.d.ts"
     }
   },
-  "files": ["dist", "openclaw.plugin.json", "skills", "migrations"],
+  "files": [
+    "dist",
+    "openclaw.plugin.json",
+    "skills",
+    "migrations"
+  ],
   "publishConfig": {
     "access": "public"
   },
@@ -19,10 +24,21 @@
     "type": "git",
     "url": "https://github.com/raijinlabs/lucid-veille.git"
   },
-  "keywords": ["openclaw", "plugin", "veille", "monitoring", "digest", "ai", "rss", "content"],
+  "keywords": [
+    "openclaw",
+    "plugin",
+    "veille",
+    "monitoring",
+    "digest",
+    "ai",
+    "rss",
+    "content"
+  ],
   "author": "RaijinLabs",
   "openclaw": {
-    "extensions": ["./src/index.ts"]
+    "extensions": [
+      "./src/index.ts"
+    ]
   },
   "scripts": {
     "build": "tsup",
@@ -36,6 +52,7 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.26.0",
     "@mozilla/readability": "^0.5.0",
     "@sinclair/typebox": "^0.32.0",
     "@supabase/supabase-js": "^2.45.0",
@@ -46,15 +63,16 @@
     "jsdom": "^24.1.0",
     "marked": "^12.0.0",
     "rss-parser": "^3.13.0",
-    "twitter-api-v2": "^1.17.0"
+    "twitter-api-v2": "^1.17.0",
+    "zod": "^4.3.6"
   },
   "devDependencies": {
     "@types/jsdom": "^21.1.7",
     "@types/node": "^20.14.0",
-    "@vitest/coverage-v8": "^1.6.0",
-    "eslint": "^8.57.0",
     "@typescript-eslint/eslint-plugin": "^7.13.0",
     "@typescript-eslint/parser": "^7.13.0",
+    "@vitest/coverage-v8": "^1.6.0",
+    "eslint": "^8.57.0",
     "prettier": "^3.3.0",
     "tsup": "^8.1.0",
     "typescript": "^5.5.0",
