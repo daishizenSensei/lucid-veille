@@ -1,4 +1,3 @@
-import { Type } from '@sinclair/typebox';
 import type {
   PluginConfig,
   SourceType,
@@ -8,6 +7,7 @@ import type {
 } from '../types/index.js';
 import { listSources, listItems, getLatestDigest } from '../db/index.js';
 import { log } from '../utils/logger.js';
+import type { ToolDefinition } from './types.js';
 
 export interface StatusDeps {
   config: PluginConfig;
@@ -15,11 +15,11 @@ export interface StatusDeps {
   publisherRegistry: Map<PublishPlatform, Publisher>;
 }
 
-export function createStatusTool(deps: StatusDeps) {
+export function createStatusTool(deps: StatusDeps): ToolDefinition {
   return {
     name: 'veille_status' as const,
     description: 'Show Lucid Veille system status: source count, item count, latest digests, configured fetchers and publishers, schedule info',
-    parameters: Type.Object({}, { additionalProperties: false }),
+    params: {},
     execute: async (): Promise<string> => {
       try {
         const { config, fetcherRegistry, publisherRegistry } = deps;

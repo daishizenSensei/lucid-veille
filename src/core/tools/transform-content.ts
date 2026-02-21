@@ -1,40 +1,35 @@
-import { Type } from '@sinclair/typebox';
 import type { PluginConfig, ContentFormat, ContentTransformer } from '../types/index.js';
 import { log } from '../utils/logger.js';
+import type { ToolDefinition } from './types.js';
 
 export interface TransformContentDeps {
   config: PluginConfig;
   transformerRegistry: Map<ContentFormat, ContentTransformer>;
 }
 
-export function createTransformContentTool(deps: TransformContentDeps) {
+export function createTransformContentTool(deps: TransformContentDeps): ToolDefinition {
   return {
     name: 'veille_transform_content' as const,
     description: 'Transform a digest into a specific content format (blog post, X thread, LinkedIn post, or newsletter). Returns prompt data for the agent LLM to produce the transformed content.',
-    parameters: Type.Object({
-      digest_markdown: Type.String({ description: 'Markdown content of the digest to transform' }),
-      digest_title: Type.String({ description: 'Title of the digest' }),
-      format: Type.Union([
-        Type.Literal('blog_post'),
-        Type.Literal('x_thread'),
-        Type.Literal('linkedin_post'),
-        Type.Literal('newsletter'),
-      ], { description: 'Target content format' }),
-    }, { additionalProperties: false }),
+    params: {
+      digest_markdown: { type: 'string', required: true, description: 'Markdown content of the digest to transform' },
+      digest_title: { type: 'string', required: true, description: 'Title of the digest' },
+      format: { type: 'enum', values: ['blog_post', 'x_thread', 'linkedin_post', 'newsletter'], required: true, description: 'Target content format' },
+    },
     execute: async (params: {
       digest_markdown: string;
       digest_title: string;
       format: ContentFormat;
-    }): Promise<object> => {
+    }): Promise<string> => {
       try {
         const { config, transformerRegistry } = deps;
         const transformer = transformerRegistry.get(params.format);
 
         if (!transformer) {
-          return {
+          return JSON.stringify({
             _action: 'transform_content',
             error: `No transformer registered for format "${params.format}". Available formats: ${[...transformerRegistry.keys()].join(', ')}`,
-          };
+          }, null, 2);
         }
 
         log.info(`Transforming digest "${params.digest_title}" to ${params.format}`);
@@ -48,7 +43,7 @@ export function createTransformContentTool(deps: TransformContentDeps) {
 
         log.info(`Transform prompt built for format ${params.format}`);
 
-        return {
+        return JSON.stringify({
           _action: 'transform_content',
           format: promptData.format,
           title: params.digest_title,
@@ -56,14 +51,14 @@ export function createTransformContentTool(deps: TransformContentDeps) {
             systemPrompt: promptData.systemPrompt,
             userPrompt: promptData.userPrompt,
           },
-        };
+        }, null, 2);
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
         log.error('veille_transform_content failed', msg);
-        return {
+        return JSON.stringify({
           _action: 'transform_content',
           error: `Error transforming content: ${msg}`,
-        };
+        }, null, 2);
       }
     },
   };

@@ -25,7 +25,7 @@ function paramToZod(def: ToolParamDef): z.ZodType {
       if (def.properties) {
         schema = toZodSchema(def.properties);
       } else {
-        schema = z.record(z.unknown());
+        schema = z.record(z.string(), z.unknown());
       }
       break;
     case 'array':

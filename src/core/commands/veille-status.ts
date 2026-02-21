@@ -30,7 +30,7 @@ export function createVeilleStatusHandler(deps: VeilleStatusCommandDeps) {
         publisherRegistry: deps.publisherRegistry,
       });
 
-      const result = await statusTool.execute();
+      const result = await statusTool.execute({});
 
       return result;
     } catch (err) {

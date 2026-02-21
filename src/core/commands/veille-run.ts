@@ -72,8 +72,8 @@ export function createVeilleRunHandler(deps: VeilleRunCommandDeps) {
         date,
       });
 
-      // The digest result is an object; format it for display
-      const result = digestResult as Record<string, unknown>;
+      // The digest result is a JSON string; parse it for display
+      const result = JSON.parse(digestResult) as Record<string, unknown>;
       if (result.error) {
         output.push(`Digest generation error: ${result.error}`);
       } else if (result.itemCount === 0) {

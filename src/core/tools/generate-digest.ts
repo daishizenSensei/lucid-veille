@@ -1,29 +1,26 @@
-import { Type } from '@sinclair/typebox';
 import type { PluginConfig, DigestType } from '../types/index.js';
 import { getItemsForDigest, listSources } from '../db/index.js';
 import { buildDailyDigest, buildWeeklyDigest } from '../digest/index.js';
 import { toISODate } from '../utils/date.js';
 import { log } from '../utils/logger.js';
+import type { ToolDefinition } from './types.js';
 
 export interface GenerateDigestDeps {
   config: PluginConfig;
 }
 
-export function createGenerateDigestTool(deps: GenerateDigestDeps) {
+export function createGenerateDigestTool(deps: GenerateDigestDeps): ToolDefinition {
   return {
     name: 'veille_generate_digest' as const,
     description: 'Generate a daily or weekly digest of monitored content. Returns prompt data for the agent LLM to produce the digest text.',
-    parameters: Type.Object({
-      digest_type: Type.Union([
-        Type.Literal('daily'),
-        Type.Literal('weekly'),
-      ], { description: 'Type of digest', default: 'daily' }),
-      date: Type.Optional(Type.String({ description: 'Date for digest (YYYY-MM-DD, defaults to today)' })),
-    }, { additionalProperties: false }),
+    params: {
+      digest_type: { type: 'enum', values: ['daily', 'weekly'], required: false, description: 'Type of digest (default: daily)' },
+      date: { type: 'string', required: false, description: 'Date for digest (YYYY-MM-DD, defaults to today)' },
+    },
     execute: async (params: {
       digest_type?: DigestType;
       date?: string;
-    }): Promise<object> => {
+    }): Promise<string> => {
       try {
         const { config } = deps;
         const digestType: DigestType = params.digest_type ?? 'daily';
@@ -41,14 +38,14 @@ export function createGenerateDigestTool(deps: GenerateDigestDeps) {
         });
 
         if (items.length === 0) {
-          return {
+          return JSON.stringify({
             _action: 'generate_digest',
             digestType,
             date,
             itemCount: 0,
             prompt: null,
             message: `No items found for ${digestType} digest on ${date}. Try fetching new content first with veille_fetch_now.`,
-          };
+          }, null, 2);
         }
 
         // Build source trust map for the ranker
@@ -75,7 +72,7 @@ export function createGenerateDigestTool(deps: GenerateDigestDeps) {
 
         log.info(`Digest prompt built: ${promptData.itemCount} items for ${digestType} digest`);
 
-        return {
+        return JSON.stringify({
           _action: 'generate_digest',
           digestType: promptData.digestType,
           date: promptData.date,
@@ -84,14 +81,14 @@ export function createGenerateDigestTool(deps: GenerateDigestDeps) {
             systemPrompt: promptData.systemPrompt,
             userPrompt: promptData.userPrompt,
           },
-        };
+        }, null, 2);
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
         log.error('veille_generate_digest failed', msg);
-        return {
+        return JSON.stringify({
           _action: 'generate_digest',
           error: `Error generating digest: ${msg}`,
-        };
+        }, null, 2);
       }
     },
   };

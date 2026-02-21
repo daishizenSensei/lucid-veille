@@ -1,21 +1,21 @@
-import { Type } from '@sinclair/typebox';
 import type { PluginConfig } from '../types/index.js';
 import { searchItems } from '../db/index.js';
 import { truncate } from '../utils/text.js';
 import { log } from '../utils/logger.js';
+import type { ToolDefinition } from './types.js';
 
 export interface SearchItemsDeps {
   config: PluginConfig;
 }
 
-export function createSearchItemsTool(deps: SearchItemsDeps) {
+export function createSearchItemsTool(deps: SearchItemsDeps): ToolDefinition {
   return {
     name: 'veille_search' as const,
     description: 'Search monitored content items by keyword. Returns matching items with titles, URLs, summaries, and metadata.',
-    parameters: Type.Object({
-      query: Type.String({ description: 'Search query' }),
-      limit: Type.Optional(Type.Number({ minimum: 1, maximum: 100, description: 'Max results (default 20)' })),
-    }, { additionalProperties: false }),
+    params: {
+      query: { type: 'string', required: true, description: 'Search query' },
+      limit: { type: 'number', required: false, min: 1, max: 100, description: 'Max results (default 20)' },
+    },
     execute: async (params: { query: string; limit?: number }): Promise<string> => {
       try {
         const items = await searchItems(

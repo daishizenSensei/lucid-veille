@@ -1,4 +1,3 @@
-import { Type } from '@sinclair/typebox';
 import type { PluginConfig, SourceType } from '../types/index.js';
 import {
   createSource,
@@ -7,30 +6,23 @@ import {
   deleteSource,
 } from '../db/index.js';
 import { log } from '../utils/logger.js';
-
-const sourceTypeSchema = Type.Union([
-  Type.Literal('rss'),
-  Type.Literal('twitter'),
-  Type.Literal('reddit'),
-  Type.Literal('hackernews'),
-  Type.Literal('web'),
-], { description: 'Type of source' });
+import type { ToolDefinition } from './types.js';
 
 export interface ManageSourcesDeps {
   config: PluginConfig;
 }
 
-export function createAddSourceTool(deps: ManageSourcesDeps) {
+export function createAddSourceTool(deps: ManageSourcesDeps): ToolDefinition {
   return {
     name: 'veille_add_source' as const,
     description: 'Add a new content source to monitor (RSS feed, subreddit, Twitter search, Hacker News, or web page)',
-    parameters: Type.Object({
-      url: Type.String({ description: 'Source URL (RSS feed, subreddit, Twitter search, HN, or web page)' }),
-      source_type: sourceTypeSchema,
-      label: Type.Optional(Type.String({ description: 'Human-readable label' })),
-      trust_score: Type.Optional(Type.Number({ minimum: 0, maximum: 100, description: 'Trust score 0-100 (default 50)' })),
-      fetch_config: Type.Optional(Type.Record(Type.String(), Type.Unknown(), { description: 'Source-specific fetch configuration' })),
-    }, { additionalProperties: false }),
+    params: {
+      url: { type: 'string', required: true, description: 'Source URL (RSS feed, subreddit, Twitter search, HN, or web page)' },
+      source_type: { type: 'enum', values: ['rss', 'twitter', 'reddit', 'hackernews', 'web'], required: true, description: 'Type of source' },
+      label: { type: 'string', required: false, description: 'Human-readable label' },
+      trust_score: { type: 'number', required: false, min: 0, max: 100, description: 'Trust score 0-100 (default 50)' },
+      fetch_config: { type: 'object', required: false, description: 'Source-specific fetch configuration' },
+    },
     execute: async (params: {
       url: string;
       source_type: SourceType;
@@ -68,14 +60,14 @@ export function createAddSourceTool(deps: ManageSourcesDeps) {
   };
 }
 
-export function createListSourcesTool(deps: ManageSourcesDeps) {
+export function createListSourcesTool(deps: ManageSourcesDeps): ToolDefinition {
   return {
     name: 'veille_list_sources' as const,
     description: 'List all monitored content sources, optionally filtered by status or type',
-    parameters: Type.Object({
-      enabled_only: Type.Optional(Type.Boolean({ description: 'Only show enabled sources' })),
-      source_type: Type.Optional(sourceTypeSchema),
-    }, { additionalProperties: false }),
+    params: {
+      enabled_only: { type: 'boolean', required: false, description: 'Only show enabled sources' },
+      source_type: { type: 'enum', values: ['rss', 'twitter', 'reddit', 'hackernews', 'web'], required: false, description: 'Type of source' },
+    },
     execute: async (params: {
       enabled_only?: boolean;
       source_type?: SourceType;
@@ -113,17 +105,17 @@ export function createListSourcesTool(deps: ManageSourcesDeps) {
   };
 }
 
-export function createUpdateSourceTool(_deps: ManageSourcesDeps) {
+export function createUpdateSourceTool(_deps: ManageSourcesDeps): ToolDefinition {
   return {
     name: 'veille_update_source' as const,
     description: 'Update an existing content source (enable/disable, change trust score, label, or fetch config)',
-    parameters: Type.Object({
-      id: Type.Number({ description: 'Source ID to update' }),
-      enabled: Type.Optional(Type.Boolean()),
-      trust_score: Type.Optional(Type.Number({ minimum: 0, maximum: 100 })),
-      label: Type.Optional(Type.String()),
-      fetch_config: Type.Optional(Type.Record(Type.String(), Type.Unknown())),
-    }, { additionalProperties: false }),
+    params: {
+      id: { type: 'number', required: true, description: 'Source ID to update' },
+      enabled: { type: 'boolean', required: false },
+      trust_score: { type: 'number', required: false, min: 0, max: 100 },
+      label: { type: 'string', required: false },
+      fetch_config: { type: 'object', required: false },
+    },
     execute: async (params: {
       id: number;
       enabled?: boolean;
@@ -164,13 +156,13 @@ export function createUpdateSourceTool(_deps: ManageSourcesDeps) {
   };
 }
 
-export function createRemoveSourceTool(deps: ManageSourcesDeps) {
+export function createRemoveSourceTool(deps: ManageSourcesDeps): ToolDefinition {
   return {
     name: 'veille_remove_source' as const,
     description: `Remove a content source by ID (tenant: ${deps.config.tenantId})`,
-    parameters: Type.Object({
-      id: Type.Number({ description: 'Source ID to delete' }),
-    }, { additionalProperties: false }),
+    params: {
+      id: { type: 'number', required: true, description: 'Source ID to delete' },
+    },
     execute: async (params: { id: number }): Promise<string> => {
       try {
         await deleteSource(params.id);

@@ -1,20 +1,20 @@
-import { Type } from '@sinclair/typebox';
 import type { PluginConfig, SourceType, Fetcher } from '../types/index.js';
 import { listSources, getSource, upsertItems, updateSourceFetchStatus } from '../db/index.js';
 import { log } from '../utils/logger.js';
+import type { ToolDefinition } from './types.js';
 
 export interface FetchNowDeps {
   config: PluginConfig;
   fetcherRegistry: Map<SourceType, Fetcher>;
 }
 
-export function createFetchNowTool(deps: FetchNowDeps) {
+export function createFetchNowTool(deps: FetchNowDeps): ToolDefinition {
   return {
     name: 'veille_fetch_now' as const,
     description: 'Fetch new content from sources immediately. Optionally specify a single source ID, or omit to fetch from all enabled sources.',
-    parameters: Type.Object({
-      source_id: Type.Optional(Type.Number({ description: 'Specific source ID to fetch (omit for all)' })),
-    }, { additionalProperties: false }),
+    params: {
+      source_id: { type: 'number', required: false, description: 'Specific source ID to fetch (omit for all)' },
+    },
     execute: async (params: { source_id?: number }): Promise<string> => {
       try {
         const { config, fetcherRegistry } = deps;

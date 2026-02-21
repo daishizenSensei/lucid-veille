@@ -1,3 +1,4 @@
+import type { ToolDefinition } from './types.js';
 import type {
   PluginConfig,
   SourceType,
@@ -27,47 +28,23 @@ export interface ToolDependencies {
   transformerRegistry: Map<ContentFormat, ContentTransformer>;
 }
 
-/**
- * Register all Lucid Veille tools with the OpenClaw API.
- *
- * Each tool is created via a factory function that receives the shared
- * dependencies (config, registries). The resulting tool definition is then
- * registered with `api.registerTool(name, toolDef)`.
- *
- * All core tools are always registered.
- */
-export function registerAllTools(api: any, deps: ToolDependencies): void {
-  const sourceDeps = { config: deps.config };
-  const fetchDeps = { config: deps.config, fetcherRegistry: deps.fetcherRegistry };
-  const digestDeps = { config: deps.config };
-  const transformDeps = { config: deps.config, transformerRegistry: deps.transformerRegistry };
-  const publishDeps = { config: deps.config, publisherRegistry: deps.publisherRegistry };
-  const searchDeps = { config: deps.config };
-  const statusDeps = {
-    config: deps.config,
-    fetcherRegistry: deps.fetcherRegistry,
-    publisherRegistry: deps.publisherRegistry,
-  };
-
-  // Core tools — always registered
-  const tools: Array<{ name: string; [key: string]: unknown }> = [
-    createAddSourceTool(sourceDeps),
-    createListSourcesTool(sourceDeps),
-    createUpdateSourceTool(sourceDeps),
-    createRemoveSourceTool(sourceDeps),
-    createFetchNowTool(fetchDeps),
-    createGenerateDigestTool(digestDeps),
-    createTransformContentTool(transformDeps),
-    createPublishContentTool(publishDeps),
-    createSearchItemsTool(searchDeps),
-    createStatusTool(statusDeps),
+export function createAllTools(deps: ToolDependencies): ToolDefinition[] {
+  return [
+    createAddSourceTool({ config: deps.config }),
+    createListSourcesTool({ config: deps.config }),
+    createUpdateSourceTool({ config: deps.config }),
+    createRemoveSourceTool({ config: deps.config }),
+    createFetchNowTool({ config: deps.config, fetcherRegistry: deps.fetcherRegistry }),
+    createGenerateDigestTool({ config: deps.config }),
+    createTransformContentTool({ config: deps.config, transformerRegistry: deps.transformerRegistry }),
+    createPublishContentTool({ config: deps.config, publisherRegistry: deps.publisherRegistry }),
+    createSearchItemsTool({ config: deps.config }),
+    createStatusTool({ config: deps.config, fetcherRegistry: deps.fetcherRegistry, publisherRegistry: deps.publisherRegistry }),
   ];
-
-  for (const tool of tools) {
-    const { name, ...toolDef } = tool;
-    api.registerTool(name, toolDef);
-  }
 }
+
+// Re-export types
+export type { ToolDefinition, ToolParamDef } from './types.js';
 
 // Re-export factory functions for individual tool usage
 export { createAddSourceTool, createListSourcesTool, createUpdateSourceTool, createRemoveSourceTool } from './manage-sources.js';

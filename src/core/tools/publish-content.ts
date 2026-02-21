@@ -1,38 +1,24 @@
-import { Type } from '@sinclair/typebox';
 import type { PluginConfig, ContentFormat, PublishPlatform, Publisher } from '../types/index.js';
 import { createPublishLog, updatePublishLog } from '../db/index.js';
 import { log } from '../utils/logger.js';
+import type { ToolDefinition } from './types.js';
 
 export interface PublishContentDeps {
   config: PluginConfig;
   publisherRegistry: Map<PublishPlatform, Publisher>;
 }
 
-export function createPublishContentTool(deps: PublishContentDeps) {
+export function createPublishContentTool(deps: PublishContentDeps): ToolDefinition {
   return {
     name: 'veille_publish' as const,
     description: 'Publish content to a specific platform (Ghost, WordPress, Twitter, LinkedIn, Dev.to, Telegram, Slack, or Discord)',
-    parameters: Type.Object({
-      content: Type.String({ description: 'Content to publish' }),
-      title: Type.String({ description: 'Content title' }),
-      format: Type.Union([
-        Type.Literal('blog_post'),
-        Type.Literal('x_thread'),
-        Type.Literal('linkedin_post'),
-        Type.Literal('newsletter'),
-      ], { description: 'Content format' }),
-      platform: Type.Union([
-        Type.Literal('ghost'),
-        Type.Literal('wordpress'),
-        Type.Literal('twitter'),
-        Type.Literal('linkedin'),
-        Type.Literal('devto'),
-        Type.Literal('telegram'),
-        Type.Literal('slack'),
-        Type.Literal('discord'),
-      ], { description: 'Target platform' }),
-      digest_id: Type.Optional(Type.Number({ description: 'Associated digest ID for audit trail' })),
-    }, { additionalProperties: false }),
+    params: {
+      content: { type: 'string', required: true, description: 'Content to publish' },
+      title: { type: 'string', required: true, description: 'Content title' },
+      format: { type: 'enum', values: ['blog_post', 'x_thread', 'linkedin_post', 'newsletter'], required: true, description: 'Content format' },
+      platform: { type: 'enum', values: ['ghost', 'wordpress', 'twitter', 'linkedin', 'devto', 'telegram', 'slack', 'discord'], required: true, description: 'Target platform' },
+      digest_id: { type: 'number', required: false, description: 'Associated digest ID for audit trail' },
+    },
     execute: async (params: {
       content: string;
       title: string;
