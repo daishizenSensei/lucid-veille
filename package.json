@@ -1,14 +1,25 @@
 {
   "name": "@raijinlabs/veille",
   "version": "1.0.0",
-  "description": "Content monitoring, AI digest generation, and auto-publishing plugin for OpenClaw",
+  "description": "Content monitoring, AI digest generation, and auto-publishing — OpenClaw plugin + MCP server",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
+  "bin": {
+    "veille-mcp": "./dist/bin.js"
+  },
   "exports": {
     ".": {
       "import": "./dist/index.js",
       "types": "./dist/index.d.ts"
+    },
+    "./mcp": {
+      "import": "./dist/mcp.js",
+      "types": "./dist/mcp.d.ts"
+    },
+    "./core": {
+      "import": "./dist/core/index.js",
+      "types": "./dist/core/index.d.ts"
     }
   },
   "files": [
@@ -26,6 +37,7 @@
   },
   "keywords": [
     "openclaw",
+    "mcp",
     "plugin",
     "veille",
     "monitoring",

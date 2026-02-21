@@ -5,6 +5,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': resolve(__dirname, 'src'),
+      '@core': resolve(__dirname, 'src/core'),
     },
   },
   test: {
