@@ -6,7 +6,6 @@ import {
   updateSource,
   deleteSource,
 } from '../db/index.js';
-import { emit } from '../saas/event-bus.js';
 import { log } from '../utils/logger.js';
 
 const sourceTypeSchema = Type.Union([
@@ -50,10 +49,6 @@ export function createAddSourceTool(deps: ManageSourcesDeps) {
         });
 
         log.info(`Source added: [${source.id}] ${source.url}`);
-
-        await emit('source.created', deps.config.tenantId, { source }).catch(err =>
-          log.error('Event emit error (source.created):', err),
-        );
 
         return [
           `Source added successfully.`,
@@ -118,7 +113,7 @@ export function createListSourcesTool(deps: ManageSourcesDeps) {
   };
 }
 
-export function createUpdateSourceTool(deps: ManageSourcesDeps) {
+export function createUpdateSourceTool(_deps: ManageSourcesDeps) {
   return {
     name: 'veille_update_source' as const,
     description: 'Update an existing content source (enable/disable, change trust score, label, or fetch config)',
@@ -151,10 +146,6 @@ export function createUpdateSourceTool(deps: ManageSourcesDeps) {
 
         log.info(`Source updated: [${source.id}] ${source.url}`);
 
-        await emit('source.updated', deps.config.tenantId, { source }).catch(err =>
-          log.error('Event emit error (source.updated):', err),
-        );
-
         return [
           `Source updated successfully.`,
           `  ID: ${source.id}`,
@@ -184,10 +175,6 @@ export function createRemoveSourceTool(deps: ManageSourcesDeps) {
       try {
         await deleteSource(params.id);
         log.info(`Source deleted: ${params.id}`);
-
-        await emit('source.deleted', deps.config.tenantId, { id: params.id }).catch(err =>
-          log.error('Event emit error (source.deleted):', err),
-        );
 
         return `Source ${params.id} has been removed.`;
       } catch (err) {

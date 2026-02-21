@@ -1,7 +1,6 @@
 import { Type } from '@sinclair/typebox';
 import type { PluginConfig, ContentFormat, PublishPlatform, Publisher } from '../types/index.js';
 import { createPublishLog, updatePublishLog } from '../db/index.js';
-import { emit } from '../saas/event-bus.js';
 import { log } from '../utils/logger.js';
 
 export interface PublishContentDeps {
@@ -77,10 +76,6 @@ export function createPublishContentTool(deps: PublishContentDeps) {
           });
 
           log.info(`Published successfully to ${params.platform}: ${result.externalUrl ?? '(no URL)'}`);
-
-          await emit('content.published', config.tenantId, { platform: params.platform, format: params.format, success: result.success, externalUrl: result.externalUrl }).catch(err =>
-            log.error('Event emit error (content.published):', err),
-          );
 
           return [
             `Published successfully to ${params.platform}.`,

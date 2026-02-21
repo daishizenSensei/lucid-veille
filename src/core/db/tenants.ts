@@ -1,6 +1,5 @@
 import type { Tenant } from '../types/index.js';
 import { DatabaseError } from '../utils/errors.js';
-import { emit } from '../saas/event-bus.js';
 import { log } from '../utils/logger.js';
 import { getSupabase } from './client.js';
 
@@ -46,9 +45,6 @@ export async function ensureTenant(tenantId: string, name?: string): Promise<Ten
   log.info('Tenant ensured:', tenantId);
 
   const tenant = data as Tenant;
-  await emit('tenant.created', tenantId, { name: tenant.name }).catch(err =>
-    log.error('Event emit error (tenant.created):', err),
-  );
 
   return tenant;
 }

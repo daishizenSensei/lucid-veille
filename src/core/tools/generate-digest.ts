@@ -3,7 +3,6 @@ import type { PluginConfig, DigestType } from '../types/index.js';
 import { getItemsForDigest, listSources } from '../db/index.js';
 import { buildDailyDigest, buildWeeklyDigest } from '../digest/index.js';
 import { toISODate } from '../utils/date.js';
-import { emit } from '../saas/event-bus.js';
 import { log } from '../utils/logger.js';
 
 export interface GenerateDigestDeps {
@@ -75,10 +74,6 @@ export function createGenerateDigestTool(deps: GenerateDigestDeps) {
           : buildDailyDigest(buildOpts);
 
         log.info(`Digest prompt built: ${promptData.itemCount} items for ${digestType} digest`);
-
-        await emit('digest.generated', config.tenantId, { digestType, date, itemCount: promptData.itemCount }).catch(err =>
-          log.error('Event emit error (digest.generated):', err),
-        );
 
         return {
           _action: 'generate_digest',

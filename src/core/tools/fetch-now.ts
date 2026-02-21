@@ -1,7 +1,6 @@
 import { Type } from '@sinclair/typebox';
 import type { PluginConfig, SourceType, Fetcher } from '../types/index.js';
 import { listSources, getSource, upsertItems, updateSourceFetchStatus } from '../db/index.js';
-import { emit } from '../saas/event-bus.js';
 import { log } from '../utils/logger.js';
 
 export interface FetchNowDeps {
@@ -116,10 +115,6 @@ export function createFetchNowTool(deps: FetchNowDeps) {
         ].join('\n');
 
         log.info(`Fetch complete: ${totalItems} items, ${totalErrors} errors`);
-
-        await emit('items.fetched', config.tenantId, { sourceCount: results.length, totalItems, totalErrors }).catch(err =>
-          log.error('Event emit error (items.fetched):', err),
-        );
 
         return summary;
       } catch (err) {

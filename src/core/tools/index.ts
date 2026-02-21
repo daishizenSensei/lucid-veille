@@ -19,9 +19,6 @@ import { createTransformContentTool } from './transform-content.js';
 import { createPublishContentTool } from './publish-content.js';
 import { createSearchItemsTool } from './search-items.js';
 import { createStatusTool } from './status.js';
-import { createManageTenantsTool } from './manage-tenants.js';
-import { createManageWebhooksTool } from './manage-webhooks.js';
-import { createManageApiKeysTool } from './manage-api-keys.js';
 
 export interface ToolDependencies {
   config: PluginConfig;
@@ -37,10 +34,9 @@ export interface ToolDependencies {
  * dependencies (config, registries). The resulting tool definition is then
  * registered with `api.registerTool(name, toolDef)`.
  *
- * The 3 SaaS tools (manage_tenant, manage_webhooks, manage_api_keys) are only
- * registered when `opts.saasMode` is true. The 10 core tools always register.
+ * All core tools are always registered.
  */
-export function registerAllTools(api: any, deps: ToolDependencies, opts?: { saasMode?: boolean }): void {
+export function registerAllTools(api: any, deps: ToolDependencies): void {
   const sourceDeps = { config: deps.config };
   const fetchDeps = { config: deps.config, fetcherRegistry: deps.fetcherRegistry };
   const digestDeps = { config: deps.config };
@@ -67,19 +63,6 @@ export function registerAllTools(api: any, deps: ToolDependencies, opts?: { saas
     createStatusTool(statusDeps),
   ];
 
-  // SaaS tools — only when saasMode is enabled
-  if (opts?.saasMode) {
-    const tenantDeps = { config: deps.config };
-    const webhookDeps = { config: deps.config };
-    const apiKeyDeps = { config: deps.config };
-
-    tools.push(
-      createManageTenantsTool(tenantDeps),
-      createManageWebhooksTool(webhookDeps),
-      createManageApiKeysTool(apiKeyDeps),
-    );
-  }
-
   for (const tool of tools) {
     const { name, ...toolDef } = tool;
     api.registerTool(name, toolDef);
@@ -94,6 +77,3 @@ export { createTransformContentTool } from './transform-content.js';
 export { createPublishContentTool } from './publish-content.js';
 export { createSearchItemsTool } from './search-items.js';
 export { createStatusTool } from './status.js';
-export { createManageTenantsTool } from './manage-tenants.js';
-export { createManageWebhooksTool } from './manage-webhooks.js';
-export { createManageApiKeysTool } from './manage-api-keys.js';

@@ -1,6 +1,5 @@
 import { Type } from '@sinclair/typebox';
 import type { PluginConfig, ContentFormat, ContentTransformer } from '../types/index.js';
-import { emit } from '../saas/event-bus.js';
 import { log } from '../utils/logger.js';
 
 export interface TransformContentDeps {
@@ -48,10 +47,6 @@ export function createTransformContentTool(deps: TransformContentDeps) {
         });
 
         log.info(`Transform prompt built for format ${params.format}`);
-
-        await emit('content.transformed', config.tenantId, { format: params.format, title: params.digest_title }).catch(err =>
-          log.error('Event emit error (content.transformed):', err),
-        );
 
         return {
           _action: 'transform_content',
