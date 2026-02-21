@@ -28,14 +28,14 @@ vi.mock('bottleneck', () => ({
 
 describe('RssFetcher', () => {
   it('is always configured', async () => {
-    const { RssFetcher } = await import('../../../src/fetchers/rss.js');
+    const { RssFetcher } = await import('../../../src/core/fetchers/rss.js');
     const fetcher = new RssFetcher();
     expect(fetcher.isConfigured()).toBe(true);
     expect(fetcher.sourceType).toBe('rss');
   });
 
   it('fetches and maps RSS items', async () => {
-    const { RssFetcher } = await import('../../../src/fetchers/rss.js');
+    const { RssFetcher } = await import('../../../src/core/fetchers/rss.js');
     const fetcher = new RssFetcher();
     const result = await fetcher.fetch(mockSource);
     expect(result.items).toHaveLength(1);

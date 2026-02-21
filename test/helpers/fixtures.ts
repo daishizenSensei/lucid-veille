@@ -1,4 +1,4 @@
-import type { Source, Item, Digest, PluginConfig } from '../../src/types/index.js';
+import type { Source, Item, Digest, PluginConfig } from '../../src/core/types/index.js';
 
 export const TEST_TENANT_ID = 'test-tenant';
 

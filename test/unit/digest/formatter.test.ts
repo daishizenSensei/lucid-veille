@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { markdownToHtml, buildStoragePath } from '../../../src/digest/formatter.js';
+import { markdownToHtml, buildStoragePath } from '../../../src/core/digest/formatter.js';
 
 describe('formatter', () => {
   describe('markdownToHtml', () => {

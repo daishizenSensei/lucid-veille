@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { rankItems } from '../../../src/digest/ranker.js';
+import { rankItems } from '../../../src/core/digest/ranker.js';
 import { createMockItems } from '../../helpers/fixtures.js';
 
 describe('rankItems', () => {

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { SlackPublisher } from '../../src/publishers/slack.js';
-import { DiscordPublisher } from '../../src/publishers/discord.js';
+import { SlackPublisher } from '../../src/core/publishers/slack.js';
+import { DiscordPublisher } from '../../src/core/publishers/discord.js';
 
 describe('Publish pipeline', () => {
   it('publishes to Slack via webhook', async () => {

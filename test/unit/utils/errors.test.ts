@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { VeilleError, ConfigError, FetchError, DatabaseError, PublishError } from '../../../src/utils/errors.js';
+import { VeilleError, ConfigError, FetchError, DatabaseError, PublishError } from '../../../src/core/utils/errors.js';
 
 describe('Custom errors', () => {
   it('VeilleError has code property', () => {

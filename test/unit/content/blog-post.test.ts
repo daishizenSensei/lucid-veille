@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { BlogPostTransformer } from '../../../src/content/blog-post.js';
+import { BlogPostTransformer } from '../../../src/core/content/blog-post.js';
 
 describe('BlogPostTransformer', () => {
   it('has correct format and name', () => {

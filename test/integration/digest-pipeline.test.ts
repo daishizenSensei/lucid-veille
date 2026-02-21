@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildDailyDigest } from '../../src/digest/daily.js';
+import { buildDailyDigest } from '../../src/core/digest/daily.js';
 import { createMockItems } from '../helpers/fixtures.js';
 
 describe('Digest pipeline', () => {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { daysAgo, isWithinDays, toISODate } from '../../../src/utils/date.js';
+import { daysAgo, isWithinDays, toISODate } from '../../../src/core/utils/date.js';
 
 describe('date utils', () => {
   describe('daysAgo', () => {

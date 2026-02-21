@@ -1,36 +1,15 @@
 import { describe, it, expect, vi } from 'vitest';
 import { mockConfig } from '../helpers/fixtures.js';
-import { registerAllTools } from '../../src/tools/index.js';
+import { createAllTools } from '../../src/core/tools/index.js';
 import {
   createAddSourceTool,
   createListSourcesTool,
   createUpdateSourceTool,
   createRemoveSourceTool,
-} from '../../src/tools/manage-sources.js';
-
-// Mock saas modules
-vi.mock('../../src/saas/event-bus.js', () => ({
-  on: vi.fn(() => vi.fn()),
-  emit: vi.fn().mockResolvedValue(undefined),
-  clearListeners: vi.fn(),
-}));
-
-vi.mock('../../src/saas/webhooks.js', () => ({
-  deliverWebhooks: vi.fn().mockResolvedValue(undefined),
-  createWebhookSubscription: vi.fn(),
-  listWebhookSubscriptions: vi.fn().mockResolvedValue([]),
-  deleteWebhookSubscription: vi.fn(),
-}));
-
-vi.mock('../../src/saas/api-keys.js', () => ({
-  createApiKey: vi.fn(),
-  validateApiKey: vi.fn(),
-  listApiKeys: vi.fn().mockResolvedValue([]),
-  revokeApiKey: vi.fn(),
-}));
+} from '../../src/core/tools/manage-sources.js';
 
 // Mock the db module so tool creation does not require a live DB
-vi.mock('../../src/db/index.js', () => ({
+vi.mock('../../src/core/db/index.js', () => ({
   initSupabase: vi.fn(),
   getSupabase: vi.fn(() => ({
     from: vi.fn().mockReturnThis(),
@@ -60,9 +39,7 @@ vi.mock('../../src/db/index.js', () => ({
 }));
 
 describe('Tool registration', () => {
-  it('registers 10 core tools without saasMode', () => {
-    const registerTool = vi.fn();
-    const api = { registerTool };
+  it('creates 10 core tools', () => {
     const deps = {
       config: mockConfig,
       fetcherRegistry: new Map(),
@@ -70,10 +47,10 @@ describe('Tool registration', () => {
       transformerRegistry: new Map(),
     };
 
-    registerAllTools(api, deps);
+    const tools = createAllTools(deps);
 
-    expect(registerTool).toHaveBeenCalledTimes(10);
-    const toolNames = registerTool.mock.calls.map((c: any[]) => c[0]);
+    expect(tools).toHaveLength(10);
+    const toolNames = tools.map((t) => t.name);
     expect(toolNames).toContain('veille_add_source');
     expect(toolNames).toContain('veille_list_sources');
     expect(toolNames).toContain('veille_update_source');
@@ -84,38 +61,6 @@ describe('Tool registration', () => {
     expect(toolNames).toContain('veille_publish');
     expect(toolNames).toContain('veille_search');
     expect(toolNames).toContain('veille_status');
-    expect(toolNames).not.toContain('veille_manage_tenant');
-    expect(toolNames).not.toContain('veille_manage_webhooks');
-    expect(toolNames).not.toContain('veille_manage_api_keys');
-  });
-
-  it('registers all 13 tools with saasMode enabled', () => {
-    const registerTool = vi.fn();
-    const api = { registerTool };
-    const deps = {
-      config: mockConfig,
-      fetcherRegistry: new Map(),
-      publisherRegistry: new Map(),
-      transformerRegistry: new Map(),
-    };
-
-    registerAllTools(api, deps, { saasMode: true });
-
-    expect(registerTool).toHaveBeenCalledTimes(13);
-    const toolNames = registerTool.mock.calls.map((c: any[]) => c[0]);
-    expect(toolNames).toContain('veille_add_source');
-    expect(toolNames).toContain('veille_list_sources');
-    expect(toolNames).toContain('veille_update_source');
-    expect(toolNames).toContain('veille_remove_source');
-    expect(toolNames).toContain('veille_fetch_now');
-    expect(toolNames).toContain('veille_generate_digest');
-    expect(toolNames).toContain('veille_transform_content');
-    expect(toolNames).toContain('veille_publish');
-    expect(toolNames).toContain('veille_search');
-    expect(toolNames).toContain('veille_status');
-    expect(toolNames).toContain('veille_manage_tenant');
-    expect(toolNames).toContain('veille_manage_webhooks');
-    expect(toolNames).toContain('veille_manage_api_keys');
   });
 
   it('creates the 4 source-management tools with correct names', () => {

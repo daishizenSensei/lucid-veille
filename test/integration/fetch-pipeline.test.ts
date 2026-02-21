@@ -22,7 +22,7 @@ vi.mock('bottleneck', () => ({
 
 describe('Fetch pipeline', () => {
   it('fetches RSS items end-to-end', async () => {
-    const { RssFetcher } = await import('../../src/fetchers/rss.js');
+    const { RssFetcher } = await import('../../src/core/fetchers/rss.js');
     const fetcher = new RssFetcher();
     const result = await fetcher.fetch(mockSource);
 

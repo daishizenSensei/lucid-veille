@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { truncate, stripHtml, slugify } from '../../../src/utils/text.js';
+import { truncate, stripHtml, slugify } from '../../../src/core/utils/text.js';
 
 describe('text utils', () => {
   describe('truncate', () => {

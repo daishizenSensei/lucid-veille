@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { withRetry } from '../../../src/utils/retry.js';
+import { withRetry } from '../../../src/core/utils/retry.js';
 
 describe('withRetry', () => {
   it('returns result on first success', async () => {

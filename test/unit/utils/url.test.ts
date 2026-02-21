@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { normalizeUrl, extractDomain, isValidUrl } from '../../../src/utils/url.js';
+import { normalizeUrl, extractDomain, isValidUrl } from '../../../src/core/utils/url.js';
 
 describe('url utils', () => {
   describe('normalizeUrl', () => {

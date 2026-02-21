@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { loadConfig, getConfig, resetConfig } from '../../../src/config/loader.js';
+import { loadConfig, getConfig, resetConfig } from '../../../src/core/config/loader.js';
 
 describe('config loader', () => {
   beforeEach(() => {
